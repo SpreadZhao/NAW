@@ -7,8 +7,7 @@
         "aarch64-linux"
       ],
       skills ? { },
-      targets ? [ "agents" ],
-      instructions ? "",
+      instructions ? [ ],
       packages ? (_: [ ]),
       shellHook ? "",
     }:
@@ -24,7 +23,6 @@
             inherit
               pkgs
               skills
-              targets
               instructions
               ;
           };

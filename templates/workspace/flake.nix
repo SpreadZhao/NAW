@@ -5,8 +5,7 @@
     { naw, ... }:
     naw.lib.mkWorkspace {
       skills = { };
-      targets = [ "agents" ];
-      instructions = "";
+      instructions = [ ];
       packages = pkgs: [
         pkgs.git
         pkgs.ripgrep

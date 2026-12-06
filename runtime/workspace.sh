@@ -20,23 +20,17 @@ mkdir -p -- "$state"
 tmp=$(mktemp -d "$state/.tmp.XXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 
-# Refresh materialized files under .naw/ only when the bundle or files changed.
-if [[ ! -f $state/bundle || $(<"$state/bundle") != "$bundle" ]] ||
-	[[ ! -d $state/skills || -L $state/skills ]] ||
-	[[ ! -f $state/AGENTS.md || -L $state/AGENTS.md ]]; then
-	mkdir -p -- "$tmp/skills"
-	cp -RL -- "$bundle/skills/." "$tmp/skills/"
-	chmod -R u+w -- "$tmp/skills"
-	if [[ -d $state/skills && ! -L $state/skills ]]; then
-		mv -T -- "$state/skills" "$tmp/old-skills"
+# Refresh materialized files under .naw/files/ only when the bundle or files changed.
+if [[ ! -f $state/bundle || $(<"$state/bundle") != "$bundle" || ! -d $state/files || -L $state/files ]]; then
+	mkdir -p -- "$tmp/files"
+	cp -RL -- "$bundle/files/." "$tmp/files/"
+	chmod -R u+w -- "$tmp/files"
+	if [[ -d $state/files && ! -L $state/files ]]; then
+		mv -T -- "$state/files" "$tmp/old-files"
 	else
-		rm -f -- "$state/skills"
+		rm -f -- "$state/files"
 	fi
-	mv -T -- "$tmp/skills" "$state/skills"
-
-	cp -- "$bundle/AGENTS.md" "$tmp/AGENTS.md"
-	chmod u+w -- "$tmp/AGENTS.md"
-	mv -f -- "$tmp/AGENTS.md" "$state/AGENTS.md"
+	mv -T -- "$tmp/files" "$state/files"
 
 	printf '%s\n' "$bundle" >"$tmp/bundle"
 	mv -f -- "$tmp/bundle" "$state/bundle"

@@ -13,7 +13,7 @@ description: Maintain NAW's Nix workspace library, Bash installer, and project t
 - `lib/skills.nix` copies skill sources without interpreting `SKILL.md` or adding
   content validation. `lib/workspace.nix` builds the workspace bundle and installer.
 - `runtime/workspace.sh` owns project setup, updates, and target cleanup.
-  It copies skills and instructions into `.naw/` and links selected targets to them.
+  It copies the bundle's `files/` into `.naw/files/` and links managed targets from `links`.
 - `templates/workspace/` is the consumer starting point, not NAW's own devShell.
 
 ## Maintenance constraints

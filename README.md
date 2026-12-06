@@ -3,7 +3,7 @@
 NAW manages project-scoped agent skills, instructions, and development tools
 with Nix. It copies skill sources into the read-only Nix store without
 interpreting `SKILL.md` or its metadata, then materializes them inside the
-project's `.naw/` directory.
+project's `.naw/files/` directory.
 
 ## Project workspaces
 
@@ -16,7 +16,7 @@ nix develop "path:$PWD"
 ```
 
 The `path:` reference includes files that Git does not track yet. Declare the
-project's skills, instructions and tools with `lib.mkWorkspace`:
+project's skills, instructions, and tools with `lib.mkWorkspace`:
 
 ```nix
 {
@@ -26,12 +26,34 @@ project's skills, instructions and tools with `lib.mkWorkspace`:
     flake = false;
   };
   outputs = { naw, my-skills, ... }:
+    let
+      all = [ "codex" "claude" "agy" ];
+    in
     naw.lib.mkWorkspace {
-      skills.example = "${my-skills}/skills/example";
-      targets = [ "agents" "claude" ];
-      instructions = ''
-        Project instructions go here.
-      '';
+      skills = {
+        shared = {
+          src = "${my-skills}/skills/shared";
+          targets = all;
+        };
+        claude-only = {
+          src = "${my-skills}/skills/claude-only";
+          targets = [ "claude" ];
+        };
+      };
+      instructions = [
+        {
+          targets = all;
+          text = ''
+            Project instructions go here.
+          '';
+        }
+        {
+          targets = [ "agy" ];
+          text = ''
+            Antigravity-specific notes.
+          '';
+        }
+      ];
       packages = pkgs: [ pkgs.git pkgs.ripgrep ];
     };
 }
@@ -39,24 +61,21 @@ project's skills, instructions and tools with `lib.mkWorkspace`:
 
 `mkWorkspace` returns `devShells.<system>.default` and
 `checks.<system>.workspace`. On shell entry, the installer finds the nearest
-ancestor containing `flake.nix`, prepares that workspace and sets
+ancestor containing `flake.nix`, prepares that workspace, and sets
 `NAW_WORKSPACE_ROOT` before running the optional `shellHook`.
 
 | Argument | Default | Purpose |
 | --- | --- | --- |
-| `skills` | `{ }` | Map skill names to source paths or derivations |
-| `targets` | `[ "agents" ]` | Select agent targets from the table below |
-| `instructions` | `""` | Text written to `AGENTS.md` |
+| `skills` | `{ }` | Map skill names to `{ src, targets }` |
+| `instructions` | `[ ]` | List of `{ text, targets }` instruction blocks |
 | `packages` | `pkgs: [ ]` | Development tools; a package list also works |
 | `shellHook` | `""` | Shell code run after workspace setup |
 | `systems` | `[ "x86_64-linux" "aarch64-linux" ]` | Platforms to build outputs for |
 
-The installer copies declared skills into `.naw/skills` and writes
-`instructions` to `.naw/AGENTS.md`, then links each selected target to those
-workspace-local files. `AGENTS.md` always links to `.naw/AGENTS.md`; `claude`
-also links `CLAUDE.md` to `AGENTS.md`, and `agy` links `GEMINI.md` to
-`AGENTS.md`. Re-enter the shell after changing declarations or sources to
-refresh `.naw/` and update the links.
+Skills and instructions are resolved independently by target. NAW writes only
+the target directories and instruction files that have content into
+`.naw/files/`, concatenating multiple instruction blocks targeting the same
+file in declaration order, and symlinks each active target path to `.naw/files/`.
 
 Activation overwrites existing entries at managed target paths and removes
 managed symlinks for deselected targets. Unselected target paths are left alone.
@@ -69,16 +88,16 @@ coreutils, and util-linux) automatically.
 
 ## Sources and target paths
 
-`skills` accepts local Nix paths, locked inputs, and derivations. Keep sources
-outside generated directories and edit those sources, not the generated copies
-or links.
+`skills.<name>.src` accepts local Nix paths, locked inputs, and derivations.
+Keep sources outside generated directories and edit those sources, not the
+generated copies or links.
 
-| Target | Project workspace path |
-| --- | --- |
-| `agents` | `.agents/skills` |
-| `agy` | `.agents/skills` and `GEMINI.md` |
-| `claude` | `.claude/skills` and `CLAUDE.md` |
-| `codex` | `.codex/skills` |
+| Target | Skill directory | Instruction file |
+| --- | --- | --- |
+| `agents` | `.agents/skills` | `AGENTS.md` |
+| `agy` | `.agents/skills` | `GEMINI.md` |
+| `claude` | `.claude/skills` | `CLAUDE.md` |
+| `codex` | `.codex/skills` | `AGENTS.md` |
 
 Reload the project shell after changing `flake.nix`, `flake.lock`, or local
 skill sources. NAW does not manage `.gitignore`, Git configuration, or the
@@ -89,11 +108,11 @@ index. The template's `.gitignore` is an ordinary project file.
 This repository uses its local `lib.mkWorkspace` for development. Enter with
 `nix develop "path:$PWD"` while new sources are untracked, or use `nix develop`
 and direnv once they are tracked. The shell provides nixfmt, ShellCheck, shfmt,
-Statix, deadnix, Git and ripgrep.
+Statix, deadnix, Git, and ripgrep.
 
-NAW installs its local `naw-development` skill for agents and Claude and generates
-their instructions from `flake.nix`. Edit that source and `skills/`, then re-enter
-the shell. Generated links and `.naw/` state are ignored by Git.
+NAW installs its local `naw-development` skill and instructions from `flake.nix`.
+Edit that source and `skills/`, then re-enter the shell. Generated links and
+`.naw/` state are ignored by Git.
 
 Run `nix flake check "path:$PWD"` to check the exports and build the workspace
 bundle. For installer changes, also test the affected behavior in an isolated

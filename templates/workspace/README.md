@@ -1,13 +1,12 @@
 # NAW workspace
 
-Declare skills, targets, instructions and development tools in `flake.nix`.
+Declare `skills`, `instructions`, and development tools in `flake.nix`.
 Enter with `nix develop "path:$PWD"` or direnv, then reload after changing the
 configuration or its sources.
 
-NAW copies declared skills and `instructions` into `.naw/` inside the workspace
-and links each selected target to them. `AGENTS.md` always links to
-`.naw/AGENTS.md`; `claude` links `CLAUDE.md` to `AGENTS.md`, and `agy` links
-`GEMINI.md` to `AGENTS.md`. Edit the source files, not the generated entries.
+Each skill declares `{ src, targets }` and each instruction entry declares
+`{ text, targets }`. NAW copies them into `.naw/files/` and links only the
+selected target paths. Edit the source files, not the generated entries.
 
 Activation overwrites existing entries at managed target paths and removes
 managed symlinks for deselected targets. Maintain the template's `.gitignore`
