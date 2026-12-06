@@ -3,6 +3,7 @@
 /.naw/
 /.agents/skills
 /.claude/skills
+/.codex/skills
 /AGENTS.md
 /CLAUDE.md
 /GEMINI.md
