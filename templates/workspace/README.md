@@ -14,4 +14,4 @@ managed symlinks for deselected targets. Maintain the template's `.gitignore`
 yourself.
 
 See the [NAW documentation](https://github.com/SpreadZhao/NAW) for workspace
-arguments and the separate Home Manager global-skills module.
+arguments and target paths.

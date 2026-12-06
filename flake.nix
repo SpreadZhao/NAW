@@ -1,5 +1,5 @@
 {
-  description = "Manage agent skills and project workspaces with Nix and Home Manager";
+  description = "Manage agent skills and project workspaces with Nix";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   outputs =
     { nixpkgs, ... }:
@@ -15,7 +15,7 @@
           # NAW development
 
           Use the `naw-development` skill for changes to the library, installer,
-          Home Manager module, templates, or this repository's workspace.
+          templates, or this repository's workspace.
           Edit workspace instructions in `flake.nix` and skill sources under
           `skills/`; `AGENTS.md`, `CLAUDE.md`, and installed skills are generated.
 
@@ -63,7 +63,6 @@
     {
       lib = nawLib;
       inherit (workspace) devShells checks;
-      homeManagerModules.globalSkills = import ./modules/global-skills.nix;
       templates = {
         default = template;
         workspace = template;

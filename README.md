@@ -1,9 +1,9 @@
 # NAW: Nix Agent Workspace
 
-NAW manages agent skills and project workspaces with Nix. Use a project workspace
-for skills, instructions and development tools, or Home Manager for global skills.
-Both copy skill sources into the read-only Nix store without interpreting
-`SKILL.md` or its metadata.
+NAW manages project-scoped agent skills, instructions, and development tools
+with Nix. It copies skill sources into the read-only Nix store without
+interpreting `SKILL.md` or its metadata, then materializes them inside the
+project's `.naw/` directory.
 
 ## Project workspaces
 
@@ -67,51 +67,22 @@ copies when unchanged, and records managed paths in `.naw/links`.
 `nix develop` invokes the packaged `naw-workspace-activate` command (Bash,
 coreutils, and util-linux) automatically.
 
-## Global skills
-
-Import the module from your Home Manager configuration and select skills and targets:
-
-```nix
-{ inputs, ... }:
-{
-  imports = [ inputs.naw.homeManagerModules.globalSkills ];
-
-  programs.naw.globalSkills = {
-    enable = true;
-    skills.example = "${inputs.my-skills}/skills/example";
-    targets = [ "agents" "claude" ];
-  };
-}
-```
-
-This module exposes `enable`, `skills` and `targets`. It links each selected
-target through Home Manager's `home.file`. Updates, removal, conflicts
-and dry runs follow Home Manager's normal behavior, without forced overwrites
-or automatic backups. Back up conflicting files before applying the configuration.
-
-Global skills do not generate project instructions, run the workspace installer,
-or create a `.naw/` state directory.
-
 ## Sources and target paths
 
-Both interfaces accept local Nix paths, locked inputs and derivations. Keep
-sources outside generated directories and edit those sources, not the generated
-copies or links.
+`skills` accepts local Nix paths, locked inputs, and derivations. Keep sources
+outside generated directories and edit those sources, not the generated copies
+or links.
 
-| Target | Project workspace path | Home Manager path |
-| --- | --- | --- |
-| `agents` | `.agents/skills` | `.agents/skills` |
-| `agy` | `.agents/skills` and `GEMINI.md` | `.gemini/config/skills.json` |
-| `claude` | `.claude/skills` and `CLAUDE.md` | `.claude/skills` |
-| `codex` | `.codex/skills` | `.codex/skills` |
+| Target | Project workspace path |
+| --- | --- |
+| `agents` | `.agents/skills` |
+| `agy` | `.agents/skills` and `GEMINI.md` |
+| `claude` | `.claude/skills` and `CLAUDE.md` |
+| `codex` | `.codex/skills` |
 
-Project and global installations have separate lifecycles. Reload a project
-shell for workspace changes; apply Home Manager for global changes. NAW does
-not manage `.gitignore`, Git configuration or the index. The template's
-`.gitignore` is an ordinary project file.
-
-Legacy interfaces and state have no automatic migration. Back up and move old
-generated files before setup, retaining the original skill and instruction sources.
+Reload the project shell after changing `flake.nix`, `flake.lock`, or local
+skill sources. NAW does not manage `.gitignore`, Git configuration, or the
+index. The template's `.gitignore` is an ordinary project file.
 
 ## Develop NAW
 
