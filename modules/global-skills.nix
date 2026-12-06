@@ -15,10 +15,22 @@ let
     claude = ".claude/skills";
     codex = ".codex/skills";
   };
+  directoryTargets = lib.filter (target: target != "agy") (lib.unique cfg.targets);
+  hasAgy = builtins.elem "agy" cfg.targets;
+  agySkillsConfig = pkgs.writeText "naw-agy-global-skills.json" (
+    builtins.toJSON {
+      entries = [
+        {
+          path = "${source}";
+        }
+      ];
+    }
+    + "\n"
+  );
 in
 {
   options.programs.naw.globalSkills = {
-    enable = lib.mkEnableOption "NAW global skill directories";
+    enable = lib.mkEnableOption "NAW global skills";
     skills = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
       default = { };
@@ -28,18 +40,23 @@ in
       type = lib.types.listOf (
         lib.types.enum [
           "agents"
+          "agy"
           "claude"
           "codex"
         ]
       );
       default = [ "agents" ];
-      description = "Agent directories managed by Home Manager.";
+      description = "Agent targets managed by Home Manager.";
     };
   };
   config = lib.mkIf cfg.enable {
-    home.file = lib.genAttrs (map (target: directories.${target}) (lib.unique cfg.targets)) (_: {
-      inherit source;
-      recursive = false;
-    });
+    home.file =
+      lib.genAttrs (map (target: directories.${target}) directoryTargets) (_: {
+        inherit source;
+        recursive = false;
+      })
+      // lib.optionalAttrs hasAgy {
+        ".gemini/config/skills.json".source = agySkillsConfig;
+      };
   };
 }

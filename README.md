@@ -45,29 +45,27 @@ ancestor containing `flake.nix`, prepares that workspace and sets
 | Argument | Default | Purpose |
 | --- | --- | --- |
 | `skills` | `{ }` | Map skill names to source paths or derivations |
-| `targets` | `[ "agents" ]` | Select agent skill directories from the table below |
+| `targets` | `[ "agents" ]` | Select agent targets from the table below |
 | `instructions` | `""` | Text written to `AGENTS.md` |
 | `packages` | `pkgs: [ ]` | Development tools; a package list also works |
 | `shellHook` | `""` | Shell code run after workspace setup |
 | `systems` | `[ "x86_64-linux" "aarch64-linux" ]` | Platforms to build outputs for |
 
-The installer links each selected skill directory to the store and always
-creates `AGENTS.md`. Selecting `claude` also creates `CLAUDE.md` as a link to it.
-Re-enter the shell after changing declarations or sources to update these links.
-Removed targets are unlinked, and missing managed links are restored.
+The installer copies declared skills into `.naw/skills` and writes
+`instructions` to `.naw/AGENTS.md`, then links each selected target to those
+workspace-local files. `AGENTS.md` always links to `.naw/AGENTS.md`; `claude`
+also links `CLAUDE.md` to `AGENTS.md`, and `agy` links `GEMINI.md` to
+`AGENTS.md`. Re-enter the shell after changing declarations or sources to
+refresh `.naw/` and update the links.
 
-Initial setup refuses existing `AGENTS.md`, `CLAUDE.md` or selected skill paths,
-including empty directories, identical links and broken links. Later runs refuse
-modified managed links. Parent directories must be real directories, not symlinks.
-Back up and move conflicting entries yourself; the installer does not adopt them.
-Unselected agent skill directories are left alone.
+Activation overwrites existing entries at managed target paths and removes
+managed symlinks for deselected targets. Unselected target paths are left alone.
 
-Workspace state is under `.naw/`: `current` selects the active bundle and `roots/`
-keeps it registered with Nix garbage collection. The installer locks the workspace
-and replaces `current` atomically. Failures before that replacement roll back the
-prepared links; power loss or forced termination may require manual recovery.
-The packaged `naw-workspace-activate` command uses Bash, coreutils, util-linux and
-Nix. `nix develop` invokes it automatically.
+The installer locks the workspace, stages updates under `.naw/` before swapping
+them into place, records the active bundle in `.naw/bundle` to skip redundant
+copies when unchanged, and records managed paths in `.naw/links`.
+`nix develop` invokes the packaged `naw-workspace-activate` command (Bash,
+coreutils, and util-linux) automatically.
 
 ## Global skills
 
@@ -87,23 +85,25 @@ Import the module from your Home Manager configuration and select skills and tar
 ```
 
 This module exposes `enable`, `skills` and `targets`. It links each selected
-skill directory through Home Manager's `home.file`. Updates, removal, conflicts
+target through Home Manager's `home.file`. Updates, removal, conflicts
 and dry runs follow Home Manager's normal behavior, without forced overwrites
 or automatic backups. Back up conflicting files before applying the configuration.
 
-Global skills do not generate project instructions or run the workspace installer.
-They have no separate NAW state directory or extra GC roots.
+Global skills do not generate project instructions, run the workspace installer,
+or create a `.naw/` state directory.
 
 ## Sources and target paths
 
 Both interfaces accept local Nix paths, locked inputs and derivations. Keep
-sources outside generated directories and edit those sources, not the store copy.
+sources outside generated directories and edit those sources, not the generated
+copies or links.
 
-| Target | Path relative to the project root or home directory |
-| --- | --- |
-| `agents` | `.agents/skills` |
-| `claude` | `.claude/skills` |
-| `codex` | `.codex/skills` |
+| Target | Project workspace path | Home Manager path |
+| --- | --- | --- |
+| `agents` | `.agents/skills` | `.agents/skills` |
+| `agy` | `.agents/skills` and `GEMINI.md` | `.gemini/config/skills.json` |
+| `claude` | `.claude/skills` and `CLAUDE.md` | `.claude/skills` |
+| `codex` | `.codex/skills` | `.codex/skills` |
 
 Project and global installations have separate lifecycles. Reload a project
 shell for workspace changes; apply Home Manager for global changes. NAW does
